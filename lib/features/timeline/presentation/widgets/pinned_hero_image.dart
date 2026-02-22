@@ -103,7 +103,7 @@ class _HiddenHandle extends StatelessWidget {
 }
 
 /// Default state: top-right overlay thumbnail with maximise, hide, and resize handle.
-class _OverlayThumbnail extends StatelessWidget {
+class _OverlayThumbnail extends StatefulWidget {
   const _OverlayThumbnail({
     required this.imageAssetPath,
     required this.overlayWidth,
@@ -121,6 +121,16 @@ class _OverlayThumbnail extends StatelessWidget {
   final VoidCallback onHide;
 
   @override
+  State<_OverlayThumbnail> createState() => _OverlayThumbnailState();
+}
+
+class _OverlayThumbnailState extends State<_OverlayThumbnail> {
+  final GlobalKey _containerKey = GlobalKey();
+
+  /// The fixed top-right anchor in global coordinates, captured on drag start.
+  Offset? _anchorTopRight;
+
+  @override
   Widget build(BuildContext context) {
     return Positioned(
       top: 8,
@@ -129,11 +139,10 @@ class _OverlayThumbnail extends StatelessWidget {
         color: Colors.transparent,
         elevation: 8,
         borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          width: overlayWidth,
-          height: overlayHeight,
+        child: Container(
+          key: _containerKey,
+          width: widget.overlayWidth,
+          height: widget.overlayHeight,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: const Color(0x444BA3FF), width: 1),
@@ -147,8 +156,8 @@ class _OverlayThumbnail extends StatelessWidget {
                 switchInCurve: Curves.easeOut,
                 switchOutCurve: Curves.easeIn,
                 child: Image.asset(
-                  imageAssetPath,
-                  key: ValueKey<String>(imageAssetPath),
+                  widget.imageAssetPath,
+                  key: ValueKey<String>(widget.imageAssetPath),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) {
                     return Container(
@@ -156,7 +165,7 @@ class _OverlayThumbnail extends StatelessWidget {
                       alignment: Alignment.center,
                       padding: const EdgeInsets.all(8),
                       child: Text(
-                        'No image:\n$imageAssetPath',
+                        'No image:\n${widget.imageAssetPath}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Color(0xFFCAE2FF),
@@ -175,7 +184,7 @@ class _OverlayThumbnail extends StatelessWidget {
                   key: const Key('hero_handle_maximise'),
                   icon: Icons.fullscreen,
                   tooltip: 'Maximise image',
-                  onPressed: onMaximise,
+                  onPressed: widget.onMaximise,
                 ),
               ),
               // Hide button.
@@ -186,7 +195,7 @@ class _OverlayThumbnail extends StatelessWidget {
                   key: const Key('hero_handle_collapse'),
                   icon: Icons.close,
                   tooltip: 'Hide image',
-                  onPressed: onHide,
+                  onPressed: widget.onHide,
                 ),
               ),
               // Drag-resize handle at bottom-left.
@@ -197,19 +206,33 @@ class _OverlayThumbnail extends StatelessWidget {
                   cursor: SystemMouseCursors.resizeUpLeftDownRight,
                   child: GestureDetector(
                     key: const Key('hero_resize_handle'),
+                    onPanStart: (DragStartDetails details) {
+                      // Capture the fixed top-right corner of the container.
+                      final RenderBox? box = _containerKey.currentContext
+                          ?.findRenderObject() as RenderBox?;
+                      if (box != null) {
+                        final Offset topLeft =
+                            box.localToGlobal(Offset.zero);
+                        _anchorTopRight =
+                            topLeft + Offset(box.size.width, 0);
+                      }
+                    },
                     onPanUpdate: (DragUpdateDetails details) {
-                      final double newWidth = (overlayWidth - details.delta.dx)
-                          .clamp(
-                            PinnedHeroImage.minOverlayWidth,
-                            PinnedHeroImage.maxOverlayWidth,
-                          );
-                      final double newHeight = (overlayHeight +
-                              details.delta.dy)
-                          .clamp(
-                            PinnedHeroImage.minOverlayHeight,
-                            PinnedHeroImage.maxOverlayHeight,
-                          );
-                      onResize(Size(newWidth, newHeight));
+                      if (_anchorTopRight == null) return;
+                      final Offset pointer = details.globalPosition;
+                      // Width = horizontal distance from pointer to anchor right edge.
+                      // Height = vertical distance from anchor top to pointer.
+                      final double newWidth =
+                          (_anchorTopRight!.dx - pointer.dx).clamp(
+                        PinnedHeroImage.minOverlayWidth,
+                        PinnedHeroImage.maxOverlayWidth,
+                      );
+                      final double newHeight =
+                          (pointer.dy - _anchorTopRight!.dy).clamp(
+                        PinnedHeroImage.minOverlayHeight,
+                        PinnedHeroImage.maxOverlayHeight,
+                      );
+                      widget.onResize(Size(newWidth, newHeight));
                     },
                     child: Container(
                       width: 24,

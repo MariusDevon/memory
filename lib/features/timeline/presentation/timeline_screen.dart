@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:memory/features/timeline/data/overlay_storage.dart';
 import 'package:memory/features/timeline/data/timeline_seed_data.dart';
 import 'package:memory/features/timeline/presentation/widgets/pinned_hero_image.dart';
 
@@ -15,12 +16,15 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
   int _heroPageIndex = 0;
   HeroImageState _imageState = HeroImageState.overlay;
-  double _overlayWidth = 220.0;
-  double _overlayHeight = 160.0;
+  late double _overlayWidth;
+  late double _overlayHeight;
 
   @override
   void initState() {
     super.initState();
+    final (double w, double h) = OverlayStorage.load();
+    _overlayWidth = w;
+    _overlayHeight = h;
     _sectionKeys = List<GlobalKey>.generate(
       timelineSeedData.length,
       (_) => GlobalKey(),
@@ -88,6 +92,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
       _overlayWidth = newSize.width;
       _overlayHeight = newSize.height;
     });
+    OverlayStorage.save(_overlayWidth, _overlayHeight);
   }
 
   @override
