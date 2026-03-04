@@ -3,89 +3,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memory/main.dart';
 
 void main() {
-  Future<void> navigateToTimeline(WidgetTester tester) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('nav_timeline')));
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('renders first page and overlay image', (
+  testWidgets('renders home screen with app title and input area', (
     WidgetTester tester,
   ) async {
-    await navigateToTimeline(tester);
+    await tester.pumpWidget(const MemoryPalaceApp());
+    await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('The Technological Acceleration Phase'),
-      findsAtLeastNWidgets(1),
-    );
-    // Overlay state shows the hide (close) button and maximise button.
-    expect(find.byKey(const Key('hero_handle_collapse')), findsOneWidget);
-    expect(find.byKey(const Key('hero_handle_maximise')), findsOneWidget);
-    expect(find.byKey(const Key('timeline_scroll')), findsOneWidget);
+    expect(find.text('Memory Palace'), findsAtLeastNWidgets(1));
+    expect(find.byKey(const Key('paste_text_input')), findsOneWidget);
+    expect(find.byKey(const Key('submit_text_button')), findsOneWidget);
   });
 
-  testWidgets('hide and restore image overlay works', (
+  testWidgets('shows empty state when no sessions exist', (
     WidgetTester tester,
   ) async {
-    await navigateToTimeline(tester);
-
-    // Hide the image.
-    await tester.tap(find.byKey(const Key('hero_handle_collapse')));
+    await tester.pumpWidget(const MemoryPalaceApp());
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('hero_handle_restore')), findsOneWidget);
 
-    // Restore to overlay.
-    await tester.tap(find.byKey(const Key('hero_handle_restore')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('hero_handle_collapse')), findsOneWidget);
-    expect(find.byKey(const Key('hero_handle_maximise')), findsOneWidget);
-  });
-
-  testWidgets('maximise and restore image works', (
-    WidgetTester tester,
-  ) async {
-    await navigateToTimeline(tester);
-
-    // Maximise.
-    await tester.tap(find.byKey(const Key('hero_handle_maximise')));
-    await tester.pumpAndSettle();
     expect(
-      find.byKey(const Key('hero_handle_restore_from_max')),
+      find.textContaining('Paste text to create a memory palace'),
       findsOneWidget,
     );
-
-    // Restore back to overlay.
-    await tester.tap(find.byKey(const Key('hero_handle_restore_from_max')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('hero_handle_collapse')), findsOneWidget);
   });
 
-  testWidgets('scrolling to next section updates hero image/title', (
-    WidgetTester tester,
-  ) async {
-    await navigateToTimeline(tester);
-
-    final Finder timeline = find.byKey(const Key('timeline_scroll'));
-    for (int i = 0; i < 20; i++) {
-      await tester.drag(timeline, const Offset(0, -700), warnIfMissed: false);
-      await tester.pump(const Duration(milliseconds: 16));
-    }
+  testWidgets('drawer opens from menu button', (WidgetTester tester) async {
+    await tester.pumpWidget(const MemoryPalaceApp());
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('1997 - Deep Blue Defeats Kasparov'),
-      findsAtLeastNWidgets(1),
-    );
-    expect(find.text('Foundations Before 1998'), findsAtLeastNWidgets(1));
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    // Drawer should show the Memory Palace title and Settings option.
+    expect(find.text('Memory Palace'), findsAtLeastNWidgets(1));
+    expect(find.text('Settings'), findsOneWidget);
   });
 
-  testWidgets('overlay shows drag resize handle', (
+  testWidgets('settings screen opens from app bar', (
     WidgetTester tester,
   ) async {
-    await navigateToTimeline(tester);
+    await tester.pumpWidget(const MemoryPalaceApp());
+    await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('hero_resize_handle')), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gemini API Key'), findsOneWidget);
   });
 
   testWidgets('handles orientation change without overflow', (
@@ -96,7 +58,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await navigateToTimeline(tester);
+    await tester.pumpWidget(const MemoryPalaceApp());
+    await tester.pumpAndSettle();
+
     expect(tester.takeException(), isNull);
   });
 }
