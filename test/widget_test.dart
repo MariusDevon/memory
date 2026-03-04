@@ -3,11 +3,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:memory/main.dart';
 
 void main() {
+  Future<void> navigateToTimeline(WidgetTester tester) async {
+    await tester.pumpWidget(const TimelineApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('nav_timeline')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('renders first page and overlay image', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
 
     expect(
       find.textContaining('The Technological Acceleration Phase'),
@@ -22,8 +28,7 @@ void main() {
   testWidgets('hide and restore image overlay works', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
 
     // Hide the image.
     await tester.tap(find.byKey(const Key('hero_handle_collapse')));
@@ -40,8 +45,7 @@ void main() {
   testWidgets('maximise and restore image works', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
 
     // Maximise.
     await tester.tap(find.byKey(const Key('hero_handle_maximise')));
@@ -60,8 +64,7 @@ void main() {
   testWidgets('scrolling to next section updates hero image/title', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
 
     final Finder timeline = find.byKey(const Key('timeline_scroll'));
     for (int i = 0; i < 20; i++) {
@@ -80,8 +83,7 @@ void main() {
   testWidgets('overlay shows drag resize handle', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
 
     expect(find.byKey(const Key('hero_resize_handle')), findsOneWidget);
   });
@@ -94,8 +96,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(const TimelineApp());
-    await tester.pumpAndSettle();
+    await navigateToTimeline(tester);
     expect(tester.takeException(), isNull);
   });
 }
